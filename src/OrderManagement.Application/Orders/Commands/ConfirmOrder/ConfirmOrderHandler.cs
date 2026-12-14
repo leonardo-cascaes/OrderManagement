@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using OrderManagement.Application.Common;
+using OrderManagement.Application.Common.Exceptions;
 using OrderManagement.Application.Interfaces.Repositories;
 using OrderManagement.Application.Persistence;
 using OrderManagement.Domain.Entities;
@@ -36,7 +37,14 @@ public class ConfirmOrderHandler
             return Result<Order>.Failure(exception.Message, ResultErrorType.Conflict);
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyException exception)
+        {
+            return Result<Order>.Failure(exception.Message, ResultErrorType.Conflict);
+        }
 
         return Result<Order>.Success(order);
     }

@@ -1,5 +1,5 @@
 ﻿using OrderManagement.Application.Common;
-using OrderManagement.Application.Interfaces.Repositories;
+using OrderManagement.Application.Tests.TestSupport.Stubs;
 using OrderManagement.Domain.Entities;
 
 // Adicione aqui o mesmo using utilizado pelo Handler
@@ -35,7 +35,7 @@ public class GetProductByIdTests
     public async Task Handle_ShouldReturnNotFound_WhenProductDoesNotExist()
     {
         // Arrange
-        var repository = new ProductRepositoryStub(null);
+        var repository = new ProductRepositoryStub();
 
         var handler = new GetProductByIdHandler(repository);
 
@@ -49,25 +49,5 @@ public class GetProductByIdTests
         // Assert
         Assert.Equal(ResultErrorType.NotFound, result.ErrorType);
         Assert.Equal("Product not found.", result.Error);
-    }
-
-    private sealed class ProductRepositoryStub(Product? product) : IProductRepository
-    {
-        public void Add(Product product)
-        {
-            throw new NotSupportedException();
-        }
-
-        public Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-        {
-            var result = product?.Id == id ? product : null;
-
-            return Task.FromResult(result);
-        }
-
-        public Task<IReadOnlyCollection<Product>> GetAllAsync(CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult<IReadOnlyCollection<Product>>(Array.Empty<Product>());
-        }
     }
 }

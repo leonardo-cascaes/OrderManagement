@@ -1,7 +1,7 @@
 ﻿using OrderManagement.Application.Common;
-using OrderManagement.Application.Interfaces.Repositories;
+using OrderManagement.Application.Common.Exceptions;
 using OrderManagement.Application.Orders.Commands.CompleteOrder;
-using OrderManagement.Application.Persistence;
+using OrderManagement.Application.Tests.TestSupport.Stubs;
 using OrderManagement.Domain.Entities;
 using OrderManagement.Domain.Enums;
 
@@ -23,34 +23,32 @@ public class CompleteOrderTests
         var command = new CompleteOrderCommand(order.Id);
 
         // Act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(result.IsSuccess);
         Assert.Equal(OrderStatus.Completed, order.Status);
-        Assert.Equal(1, unitOfWork.SaveChangesCalls);
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
 
     [Fact]
     public async Task Handle_ShouldReturnNotFound_WhenOrderDoesNotExist()
     {
         // Arrange
-        var repository = new OrderRepositoryStub(null);
+        var repository = new OrderRepositoryStub();
         var unitOfWork = new UnitOfWorkStub();
 
         var handler = new CompleteOrderHandler(repository, unitOfWork);
         var command = new CompleteOrderCommand(Guid.NewGuid());
 
         // Act
-        var result = await handler.Handle(
-            command,
-            CancellationToken.None);
+        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.IsSuccess);
         Assert.Equal(ResultErrorType.NotFound, result.ErrorType);
         Assert.Equal("Order not found.", result.Error);
-        Assert.Equal(0, unitOfWork.SaveChangesCalls);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
 
     [Fact]
@@ -66,7 +64,7 @@ public class CompleteOrderTests
         var command = new CompleteOrderCommand(order.Id);
 
         // Act
-        var result = await handler.Handle(command, CancellationToken.None);
+        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(result.IsSuccess);
@@ -74,38 +72,34 @@ public class CompleteOrderTests
         Assert.Equal("Only confirmed orders can be completed.", result.Error);
 
         Assert.Equal(OrderStatus.Pending, order.Status);
-        Assert.Equal(0, unitOfWork.SaveChangesCalls);
+        Assert.Equal(0, unitOfWork.SaveChangesCallCount);
     }
 
-    private sealed class OrderRepositoryStub(Order? order) : IOrderRepository
+    [Fact]
+    public async Task Handle_ShouldReturnConflict_WhenConcurrencyExceptionOccurs()
     {
-        public Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(order?.Id == id ? order : null);
-        }
+        // Arrange
+        var order = new Order(Guid.NewGuid());
+        order.Confirm();
 
-        public Task<IReadOnlyCollection<Order>> GetAllAsync(CancellationToken cancellationToken = default)
-        {
-            IReadOnlyCollection<Order> orders = order is null ? Array.Empty<Order>() : new[] { order };
+        var repository = new OrderRepositoryStub(order);
 
-            return Task.FromResult(orders);
-        }
+        var unitOfWork = new UnitOfWorkStub(new ConcurrencyException("Concurrency conflict."));
 
-        public void Add(Order order)
-        {
-            throw new NotSupportedException();
-        }
-    }
+        var handler = new CompleteOrderHandler(repository, unitOfWork);
 
-    private sealed class UnitOfWorkStub : IUnitOfWork
-    {
-        public int SaveChangesCalls { get; private set; }
+        var command = new CompleteOrderCommand(order.Id);
 
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            SaveChangesCalls++;
+        // Act
+        var result = await handler.Handle(command, TestContext.Current.CancellationToken);
 
-            return Task.FromResult(1);
-        }
+        // Assert
+        Assert.False(result.IsSuccess);
+
+        Assert.Equal(ResultErrorType.Conflict, result.ErrorType);
+
+        Assert.Equal("Concurrency conflict.", result.Error);
+
+        Assert.Equal(1, unitOfWork.SaveChangesCallCount);
     }
 }

@@ -1,5 +1,5 @@
-﻿using OrderManagement.Application.Interfaces.Repositories;
-using OrderManagement.Application.Products.Queries.GetProducts;
+﻿using OrderManagement.Application.Products.Queries.GetProducts;
+using OrderManagement.Application.Tests.TestSupport.Stubs;
 using OrderManagement.Domain.Entities;
 
 namespace OrderManagement.Application.Tests.Products.GetProducts;
@@ -48,26 +48,5 @@ public class GetProductsTests
         // Assert
         Assert.NotNull(result.Value);
         Assert.Empty(result.Value);
-    }
-
-    private sealed class ProductRepositoryStub(
-        IReadOnlyCollection<Product> products) : IProductRepository
-    {
-        public Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-        {
-            var product = products.FirstOrDefault(product => product.Id == id);
-
-            return Task.FromResult(product);
-        }
-
-        public Task<IReadOnlyCollection<Product>> GetAllAsync(CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult(products);
-        }
-
-        public void Add(Product product)
-        {
-            throw new NotSupportedException();
-        }
     }
 }

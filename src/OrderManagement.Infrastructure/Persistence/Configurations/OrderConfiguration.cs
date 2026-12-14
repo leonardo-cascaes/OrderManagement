@@ -21,7 +21,8 @@ namespace OrderManagement.Infrastructure.Persistence.Configurations
 
             builder.Property(order => order.Status)
                 .HasColumnName("status")
-                .IsRequired();
+                .IsRequired()
+                .IsConcurrencyToken();
 
             builder.Property(order => order.CreatedAt)
                 .HasColumnName("created_at")

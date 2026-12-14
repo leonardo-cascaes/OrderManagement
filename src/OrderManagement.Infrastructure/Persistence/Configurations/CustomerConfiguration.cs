@@ -24,8 +24,8 @@ namespace OrderManagement.Infrastructure.Persistence.Configurations
                 .IsRequired();
 
             builder.Property(customer => customer.CreatedAt)
-            .HasColumnName("created_at")
-            .IsRequired();
+                .HasColumnName("created_at")
+                .IsRequired();
 
             builder.Property(customer => customer.UpdatedAt)
                 .HasColumnName("updated_at")

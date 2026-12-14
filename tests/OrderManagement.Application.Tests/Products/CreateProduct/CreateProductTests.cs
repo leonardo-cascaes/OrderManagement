@@ -1,8 +1,6 @@
 ﻿using FluentAssertions;
-using OrderManagement.Application.Persistence;
-using OrderManagement.Application.Interfaces.Repositories;
 using OrderManagement.Application.Products.Commands.CreateProduct;
-using OrderManagement.Domain.Entities;
+using OrderManagement.Application.Tests.TestSupport.Stubs;
 
 namespace OrderManagement.Application.Tests.Products.CreateProduct;
 
@@ -34,40 +32,5 @@ public class CreateProductTests
         productRepository.AddCallCount.Should().Be(1);
 
         unitOfWork.SaveChangesCallCount.Should().Be(1);
-    }
-
-    private sealed class ProductRepositoryStub : IProductRepository
-    {
-        public Product? AddedProduct { get; private set; }
-
-        public int AddCallCount { get; private set; }
-
-        public void Add(Product product)
-        {
-            AddedProduct = product;
-            AddCallCount++;
-        }
-
-        public Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult<Product?>(null);
-        }
-
-        public Task<IReadOnlyCollection<Product>> GetAllAsync(CancellationToken cancellationToken = default)
-        {
-            return Task.FromResult<IReadOnlyCollection<Product>>(Array.Empty<Product>());
-        }
-    }
-
-    private sealed class UnitOfWorkStub : IUnitOfWork
-    {
-        public int SaveChangesCallCount { get; private set; }
-
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            SaveChangesCallCount++;
-
-            return Task.FromResult(1);
-        }
     }
 }
